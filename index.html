@@ -94,6 +94,7 @@ textarea{min-height:70px;resize:vertical}
 .pad .cols button span{font-size:12px;font-weight:600;opacity:.9}
 .c-v{background:var(--ok)} .c-a{background:var(--warn);color:#201a00!important} .c-r{background:var(--bad)} .c-x{background:var(--mute)}
 .pad .an{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:6px;align-items:center}
+.pad.noan .an{display:none}
 .pad .an button{min-height:46px;padding:6px 8px;white-space:nowrap}
 .pad .an .hot{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .pad .st{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -158,10 +159,11 @@ nav button.on{color:var(--ink);border-top-color:var(--accent)}
       <div class="sub" id="dSub">—</div>
     </div>
     <div class="row" style="justify-content:center">
-      <button class="pri" id="tStart">Empezar</button>
+      <button class="pri" id="tStart" style="min-width:150px">Iniciar rutina</button>
       <button id="tPause" disabled>Pausa</button>
-      <button id="tStop" disabled>Parar</button>
+      <button id="tStop" disabled>Terminar</button>
     </div>
+    <p class="mute" id="tHint" style="text-align:center;min-height:20px"></p>
   </div>
 
   <!-- sequence (warm-ups, mobility, physical) -->
@@ -207,13 +209,11 @@ nav button.on{color:var(--ink);border-top-color:var(--accent)}
 
   <div class="card" id="cfgCard">
     <div class="grid3">
-      <label class="f" for="cReps">Repeticiones<input type="number" id="cReps" min="1" max="99" inputmode="numeric"></label>
-      <label class="f" for="cRut" id="cRutL">Preparación (s)<input type="number" id="cRut" min="0" max="120" inputmode="numeric"></label>
+      <label class="f" for="cReps" id="cRepsL">Disparos<input type="number" id="cReps" min="1" max="99" inputmode="numeric"></label>
       <label class="f" for="cPrep" id="cPrepL">Subida (s)<input type="number" id="cPrep" min="0" max="60" inputmode="numeric"></label>
-      <label class="f" for="cHold" id="cHoldL">Trabajo (s)<input type="number" id="cHold" min="1" max="600" inputmode="numeric"></label>
-      <label class="f" for="cLog">Anotar (s)<input type="number" id="cLog" min="0" max="60" inputmode="numeric"></label>
-      <label class="f" for="cRest">Descanso (s)<input type="number" id="cRest" min="0" max="600" inputmode="numeric"></label>
+      <label class="f" for="cHold" id="cHoldL">Ventana (s)<input type="number" id="cHold" min="1" max="600" inputmode="numeric"></label>
     </div>
+    <label class="row" for="cRutOn" id="cRutRow" style="font-size:14px"><input type="checkbox" id="cRutOn" checked> Rutina de respiración antes de levantar: 4-6, 4-6, 3-3-3 y levantar (32 s)</label>
     <p class="mute" id="cCycle"></p>
     <div class="legend" id="legend"></div>
   </div>
@@ -246,17 +246,17 @@ nav button.on{color:var(--ink);border-top-color:var(--accent)}
 
 <!-- ===================== RUTINA ===================== -->
 <section class="view" id="v-rutina">
-  <div><h1>Rutina de disparo</h1><p class="mute">Tu rutina del 12 de noviembre. Marca el color abajo tras cada disparo.</p></div>
+  <div><h1>Rutina de disparo</h1><p class="mute">Tu rutina, con los tiempos que guía el timer: 32 s desde Iniciar rutina hasta levantar. Marca el color abajo tras cada disparo.</p></div>
   <div class="card"><ol class="steps">
     <li><b>Posición.</b> Pies, empuñadura y punto natural. En el primer disparo, cada 5 disparos o cada vez que me mueva.</li>
-    <li><b>Carga y primera respiración.</b> Cargo y respiro profundo, moviendo los dedos de los pies y situándome en la galería.</li>
-    <li><b>Segunda respiración.</b> Coloco el cuerpo, relajo la musculatura y noto el latido.</li>
-    <li><b>Visualización.</b> Enfilo el blanco, adopto la posición y visualizo el tiro.</li>
+    <li><b>Carga y primera respiración 4-6 (10 s).</b> Cargo y respiro profundo, moviendo los dedos de los pies y situándome en la galería.</li>
+    <li><b>Segunda respiración 4-6 (10 s).</b> Coloco el cuerpo, relajo la musculatura y noto el latido.</li>
+    <li><b>Respiración 3-3-3 y visualización (9 s + 3 s).</b> Inspiro 3, mantengo 3, espiro 3. Enfilo el blanco, adopto la posición y visualizo el tiro.</li>
     <li><b>Subida y bajada.</b> Subo contando 3 y tomo aire. Bajo soltando aire, contando otros 3, y aprieto el primer tiempo al entrar en zona.</li>
     <li><b>Puntería y disparo.</b> Dejo de contar. Punto de mira nítido, diana borrosa, presión continua. Sale dentro de 8 s o bajo.</li>
     <li><b>Seguimiento.</b> Miras y dedo en el disparador 2 s tras el disparo.</li>
     <li><b>Anuncio y color.</b> Valor, hora y color antes de mirar el impacto.</li>
-    <li><b>Recuperación.</b> Suelto el brazo y empiezo la respiración del siguiente.</li>
+    <li><b>Recuperación.</b> Suelto el brazo y descanso lo que necesite. Cuando estoy listo, pulso Iniciar rutina.</li>
   </ol></div>
   <div class="pad" id="padR" data-pad></div>
   <div class="card"><h3>Reglas</h3><ul class="plain">
@@ -546,7 +546,8 @@ function presetFor(t,w){let m;const ph=phaseOf(w);
   if(/Movilidad/.test(t))return{k:"seq",o:{id:"movComp"}};
   if(m=t.match(/Parada larga (\d+) × (\d+) s/))return{k:"hold",o:{reps:+m[1],hold:+m[2],rest:40,name:"Parada larga"}};
   if(m=t.match(/Sobrecarga (\d+) × (\d+) s/))return{k:"hold",o:{reps:+m[1],hold:+m[2],rest:40,name:"Sobrecarga"}};
-  if(m=t.match(/Suelta en pared blanca ×(\d+)/))return{k:"win",o:{reps:+m[1],name:"Suelta en pared blanca"}};
+  if(m=t.match(/Suelta en pared blanca ×(\d+)/))return{k:"win",o:{reps:+m[1],name:"Suelta en pared blanca",dry:1,noAn:1,repsL:"Sueltas"}};
+  if(m=t.match(/Blanco vuelto (\d+)/))return{k:"win",o:{reps:+m[1],name:"Blanco vuelto",noAn:1}};
   if(m=t.match(/Pared blanca ×(\d+)/))return{k:"hold",o:{reps:+m[1],hold:12,name:"Pared blanca"}};
   if(m=t.match(/Zona de puntería ×(\d+)/))return{k:"hold",o:{reps:+m[1],hold:12,name:"Zona de puntería"}};
   if(m=t.match(/Equilibrio ×(\d+)/))return{k:"hold",o:{reps:+m[1],hold:12,name:"Equilibrio"}};
@@ -600,7 +601,7 @@ const vib=p=>{try{if($("optVib").checked&&navigator.vibrate)navigator.vibrate(p)
 const S={up:()=>{tone(880,.18);vib(120);},zone:()=>{tone(660,.09,0,.6);},mid:()=>{tone(520,.06,0,.35);},
   down:()=>{tone(880,.16);tone(880,.16,.24);vib([120,80,120]);},abort:()=>{tone(260,.6);vib(500);},
   dice:()=>{tone(300,.2);tone(240,.3,.25);vib([200,80,300]);},end:()=>{tone(880,.16);tone(880,.16,.24);tone(1175,.4,.48);vib([120,80,120,80,300]);},
-  long:()=>{tone(700,.8);vib(600);},soft:f=>tone(f,.25,0,.25),tick:()=>tone(1000,.05,0,.4),prep:()=>{tone(520,.35,0,.45);vib(80);},rest:()=>{tone(330,.4,0,.35);},ok:()=>tone(990,.07,0,.4)};
+  long:()=>{tone(700,.8);vib(600);},soft:f=>tone(f,.25,0,.25),tick:()=>tone(1000,.05,0,.4),prep:()=>{tone(520,.35,0,.45);vib(80);},rest:()=>{tone(330,.4,0,.35);},bin:()=>tone(440,.3,0,.3),bout:()=>tone(330,.3,0,.3),bhold:()=>tone(390,.2,0,.25),ok:()=>tone(990,.07,0,.4)};
 let wl=null;
 async function wake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen");else if(wl){await wl.release();wl=null;}}catch(e){}}
 
@@ -614,103 +615,136 @@ function padHtml(){return '<div class="cols">'+
   '<div class="an"><span class="mute">Anuncio</span><button data-an="1">Acertado <span class="pill" data-cnt="ok">0</span></button><button data-an="0">Fallado <span class="pill" data-cnt="ko">0</span></button><button class="sm" data-undo aria-label="Deshacer último">↶</button></div>'+
   '<div class="st"><span data-last>Marca el color tras cada disparo, antes de mirar el impacto.</span><span><b data-cnt="shots">0</b> disparos · rojos/10 <b data-cnt="r10">–</b></span></div>';}
 document.querySelectorAll("[data-pad]").forEach(p=>{p.innerHTML=padHtml().replace(/id="@(\w)"/g,'data-cnt="$1"');});
-function counts(){const c={v:0,a:0,r:0,x:0,ok:0,ko:0};store.log.forEach(e=>{c[e.c]++;if(e.an===1)c.ok++;else if(e.an===0)c.ko++;});c.shots=c.v+c.a+c.r;return c;}
+function counts(){const c={v:0,a:0,r:0,x:0,ok:0,ko:0,dry:0,shots:0};store.log.forEach(e=>{c[e.c]++;if(e.an===1)c.ok++;else if(e.an===0)c.ko++;
+  if(e.c!=="x"){if(e.dry)c.dry++;else c.shots++;}});return c;}
 function renderPads(){const c=counts();
-  document.querySelectorAll("[data-cnt]").forEach(el=>{const k=el.dataset.cnt;el.textContent=k==="r10"?(c.shots?(c.r/c.shots*10).toFixed(1):"–"):c[k];});
-  const last=store.log[store.log.length-1],pend=last&&last.c!=="x"&&last.an==null;
+  document.querySelectorAll("[data-cnt]").forEach(el=>{const k=el.dataset.cnt;const n=c.v+c.a+c.r;el.textContent=k==="r10"?(n?(c.r/n*10).toFixed(1):"–"):c[k];});
+  const last=store.log[store.log.length-1],pend=last&&last.c!=="x"&&!last.noAn&&last.an==null;
   document.querySelectorAll("[data-an]").forEach(b=>b.classList.toggle("hot",!!pend));
   document.querySelectorAll("[data-last]").forEach(el=>{el.textContent=!last?"Marca el color tras cada disparo, antes de mirar el impacto.":
-    "Último: "+CN[last.c]+(last.c==="x"?"":last.an==null?" · marca el anuncio":last.an?" · anuncio acertado":" · anuncio fallado");});
-  syncForm(c);drawShots();}
-function logShot(c){audio();store.log.push({c,an:null,t:Date.now()});store.acts.push({k:"shot"});save();S.ok();vib(40);renderPads();
-  if(T&&!T.paused){if(T.phase==="hold"||T.phase==="prep"){T.logged=true;toLog();}else if(T.phase==="log")T.logged=true;}}
-function logAn(v){let i=store.log.length-1;while(i>=0&&(store.log[i].c==="x"||store.log[i].an!=null))i--;
+    "Último: "+CN[last.c]+(last.c==="x"||last.noAn?"":last.an==null?" · marca el anuncio":last.an?" · anuncio acertado":" · anuncio fallado");});
+  syncForm(c);drawShots();syncRun();}
+function logShot(c){audio();const e={c,an:null,t:Date.now()};if(T&&cfg&&cfg.dry)e.dry=1;if(T&&cfg&&cfg.noAn)e.noAn=1;
+  store.log.push(e);store.acts.push({k:"shot"});save();S.ok();vib(40);
+  if(T&&["pulse","rut","prep","hold"].includes(T.phase)){T.paused=0;toLog();}
+  renderPads();}
+function logAn(v){let i=store.log.length-1;while(i>=0&&(store.log[i].c==="x"||store.log[i].noAn||store.log[i].an!=null))i--;
   if(i<0){document.querySelectorAll("[data-last]").forEach(el=>el.textContent="Marca primero el color del disparo.");return;}
   store.log[i].an=v;store.acts.push({k:"an",i});save();vib(30);renderPads();}
 function undo(){const a=store.acts.pop();if(!a){store.log.pop();}else if(a.k==="an"){if(store.log[a.i])store.log[a.i].an=null;}else store.log.pop();save();renderPads();}
 
 /* ---------------- interval timer (shooting) ---------------- */
 const PRE={
- hold:{name:"Parada",desc:"Prepárate, sube, mantén y baja a la señal",reps:20,rut:8,prep:6,hold:12,log:0,rest:25,np:0,holdL:"Parada (s)",
-   ph:["Colócate y respira","Sube","Parada","Anota","Descansa"],pad:false,
-   leg:[["Tono suave","Colócate y respira"],["1 pitido","Sube y baja a tu zona"],["Clic","En zona: empieza la parada"],["2 pitidos","Baja y descansa"],["3 clics","Quedan 3 s de descanso"],["3 pitidos","Fin del ejercicio"]]},
- win:{name:"Ventana de 8 s",desc:"Rutina, subida, 8 s de puntería, 5 s para anotar y descanso",reps:20,rut:15,prep:6,hold:8,log:5,rest:20,np:10,mid:4,holdL:"Ventana (s)",
-   ph:["Prepara el disparo","Sube","Puntería","Anota","Descansa y respira"],pad:true,
-   leg:[["Tono suave","Prepara: carga, respiraciones y visualización (pasos 2–4). En el 1.º y cada 5, +10 s para el punto natural"],["1 pitido","Sube y baja a tu zona"],["Clic","En zona: presión continua"],["Clic suave","4 s: el disparo debería estar saliendo"],["2 pitidos","8 s: baja, haya salido o no"],["Anota","5 s para marcar color y anuncio"],["Tono grave suave","Descanso: suelta el brazo y respira"],["3 clics","Quedan 3 s para preparar el siguiente"]]},
- signal:{name:"Señal externa",desc:"Tono grave al azar en la puntería: baja sin disparar",reps:20,rut:15,prep:6,hold:8,log:5,rest:20,np:10,mid:4,abortPct:40,holdL:"Ventana (s)",
-   ph:["Prepara el disparo","Sube","Puntería","Anota","Descansa y respira"],pad:true,
-   leg:[["Tono suave","Prepara el disparo (pasos 2–4)"],["1 pitido","Sube y baja a tu zona"],["Tono grave largo","Baja ya, sin disparar (4 de cada 10, al azar). Marca Aborto"],["2 pitidos","8 s: baja"],["Anota","5 s para marcar color y anuncio"]]},
- dice:{name:"Abortos obligados",desc:"1 de cada 3 levantadas se aborta",reps:30,rut:15,prep:6,hold:8,log:5,rest:20,np:10,mid:4,dice:1,holdL:"Ventana (s)",
-   ph:["Prepara el disparo","Sube","Puntería","Anota","Descansa y respira"],pad:true,
-   leg:[["Tono suave","Prepara el disparo (pasos 2–4)"],["1 pitido","Levantada normal: dispara si está"],["2 tonos graves","Aborto obligado: apunta y baja sin disparar. Marca Aborto"],["2 pitidos","8 s: baja"],["Anota","5 s para marcar color y anuncio"]]},
- single:{name:"Disparo único",desc:"Un disparo a la orden, 5 s para anotar y 2 min de espera",reps:10,rut:0,prep:6,hold:50,log:5,rest:120,np:0,randPrep:1,holdL:"Tiempo (s)",prepL:"Atento (s)",rutHide:1,
-   ph:["","Atento","Dispara","Anota","Espera"],pad:true,
-   leg:[["1 pitido","Atento: la orden llega en unos segundos"],["Clic","Orden: haz tu rutina completa y dispara dentro del tiempo"],["2 pitidos","Tiempo agotado"],["Anota","5 s para marcar color y anuncio"]]}
+ hold:{name:"Parada",desc:"En seco: rutina, sube, mantén y baja. Sin anuncio",reps:20,prep:6,hold:12,dry:1,noAn:1,holdL:"Parada (s)",repsL:"Levantadas",
+   ph:["Sube","Parada"]},
+ win:{name:"Ventana de 8 s",desc:"Rutina, subida y 8 s de puntería. El crono espera a que anotes",reps:20,prep:6,hold:8,mid:4,holdL:"Ventana (s)",
+   ph:["Sube","Puntería"]},
+ signal:{name:"Señal externa",desc:"Tono grave al azar en la puntería: baja sin disparar",reps:20,prep:6,hold:8,mid:4,abortPct:40,holdL:"Ventana (s)",
+   ph:["Sube","Puntería"]},
+ dice:{name:"Abortos obligados",desc:"1 de cada 3 levantadas se aborta",reps:30,prep:6,hold:8,mid:4,dice:1,holdL:"Ventana (s)",
+   ph:["Sube","Puntería"]},
+ single:{name:"Disparo único",desc:"Un disparo a la orden con tiempo limitado",reps:10,prep:6,hold:50,randPrep:1,noRut:1,holdL:"Tiempo (s)",prepL:"Atento (s)",
+   ph:["Atento","Dispara"]}
 };
+const RUT=[["in",4,"Inspira","4-6 · 1.ª"],["out",6,"Espira","4-6 · 1.ª"],["in",4,"Inspira","4-6 · 2.ª"],["out",6,"Espira","4-6 · 2.ª"],
+  ["in",3,"Inspira","3-3-3"],["hb",3,"Mantén","3-3-3"],["out",3,"Espira","3-3-3"],["lift",3,"Enfila","Prepárate para levantar"]];
+const RUTS=RUT.reduce((a,b)=>a+b[1],0);
 let cfg=null,T=null,mode="i";
 function showPanel(p){mode=p;
   $("intervalPanel").style.display=p==="i"?"flex":"none";$("seqPanel").style.display=p==="s"?"flex":"none";
   $("matchPanel").style.display=p==="m"?"flex":"none";$("breathPanel").style.display=p==="b"?"flex":"none";
   $("cfgCard").style.display=p==="i"?"flex":"none";$("seqLegend").style.display=p==="s"?"flex":"none";
-  $("padT").style.display=(p==="m"||(p==="i"&&cfg&&cfg.pad))?"flex":"none";}
+  $("padT").style.display=(p==="m"||p==="i")?"flex":"none";
+  $("padT").classList.toggle("noan",p==="i"&&!!(cfg&&cfg.noAn));}
+function legendFor(c){const L=[["Iniciar rutina","Tras el último disparo descansas lo que quieras. Al pulsar tienes 2 s para coger la pistola"]];
+  if(!c.noRut)L.push(["Tonos suaves","Rutina guiada: inspira (agudo), espira (grave), mantén (medio). 4-6, 4-6, 3-3-3"],["3 clics","Enfila: en 3 s levantas"]);
+  if(c.single)L.push(["1 pitido","Atento: la orden llega en unos segundos"],["Clic","Orden: dispara dentro del tiempo"]);
+  else L.push(["1 pitido","Sube y baja a tu zona"],["Clic","En zona: "+(c.dry?"empieza la parada":"presión continua")]);
+  if(c.mid)L.push(["Clic suave","4 s: el disparo debería estar saliendo"]);
+  if(c.abortPct)L.push(["Tono grave largo","Baja ya sin disparar (4 de cada 10, al azar)"]);
+  if(c.dice)L.push(["2 tonos graves","Aborto obligado: apunta y baja sin disparar"]);
+  L.push(["2 pitidos",c.dry?"Baja":"Fin del tiempo: baja, haya salido o no"],
+    ["Anota","El crono se para hasta que marcas el color"+(c.noAn?"":" y el anuncio")+". Si marcas el color antes, también para"],
+    ["Aborto","No cuenta como "+(c.dry?"levantada":"disparo")]);
+  return L;}
 function loadPreset(k,o){stopAll();o=o||{};
   if(k==="full"||k==="half"||k==="control"){loadMatch(k);return;}
   if(k==="breath"){cfg=null;showPanel("b");$("tName").textContent="Respiración 4–6 · 3 minutos";return;}
   if(k==="seq"){loadSeq(o.id,o.short);return;}
-  cfg=Object.assign({},PRE[k],o);showPanel("i");
+  cfg=Object.assign({},PRE[k],o);cfg.single=k==="single";showPanel("i");
   $("tName").textContent=cfg.name+" · "+cfg.desc;
-  $("cReps").value=cfg.reps;$("cRut").value=cfg.rut;$("cPrep").value=cfg.prep;$("cHold").value=cfg.hold;$("cLog").value=cfg.log;$("cRest").value=cfg.rest;
-  $("cHoldL").firstChild.textContent=cfg.holdL;$("cPrepL").firstChild.textContent=cfg.prepL||"Subida (s)";
-  $("cRutL").style.display=cfg.rutHide?"none":"flex";$("cLog").parentNode.style.display=cfg.pad?"flex":"none";
-  $("legend").innerHTML=cfg.leg.map(l=>"<b>"+l[0]+"</b><span>"+l[1]+"</span>").join("");
+  $("cReps").value=cfg.reps;$("cPrep").value=cfg.prep;$("cHold").value=cfg.hold;
+  $("cRepsL").firstChild.textContent=cfg.repsL||"Disparos";$("cHoldL").firstChild.textContent=cfg.holdL;$("cPrepL").firstChild.textContent=cfg.prepL||"Subida (s)";
+  $("cRutRow").style.display=cfg.noRut?"none":"flex";$("cRutOn").checked=true;
+  $("legend").innerHTML=legendFor(cfg).map(l=>"<b>"+l[0]+"</b><span>"+l[1]+"</span>").join("");
   drawIdle();}
 const num=(id,min,def)=>{const v=parseInt($(id).value,10);return isNaN(v)||v<min?def:v;};
-function readCfg(){cfg.reps=num("cReps",1,cfg.reps);cfg.rut=num("cRut",0,cfg.rut);cfg.prep=num("cPrep",0,cfg.prep);cfg.hold=num("cHold",1,cfg.hold);
-  cfg.log=cfg.pad?num("cLog",0,cfg.log):0;cfg.rest=num("cRest",0,cfg.rest);}
-function drawCycle(){if(!cfg)return;readCfg();const c=cfg.rut+cfg.prep+cfg.hold+cfg.log+cfg.rest;
-  $("cCycle").textContent=cfg.randPrep?"Cada disparo: hasta "+(c+5)+" s.":"Ciclo por repetición: "+c+" s"+(cfg.np?" (+"+cfg.np+" s de punto natural en la 1.ª y cada 5)":"")+(cfg.pad?". Tu rutina pide 50–55 s; en competición hay 75 s de media.":".");}
-function drawIdle(){$("dial").className="dial";$("dPh").textContent="Listo";$("dNum").textContent=cfg?$("cReps").value:"0";$("dSub").textContent=cfg?"repeticiones":"—";
-  $("tStart").disabled=!cfg;$("tPause").disabled=true;$("tStop").disabled=true;$("tPause").textContent="Pausa";drawCycle();}
-function startInterval(){if(!cfg)return;audio();wake(true);readCfg();
-  T={rep:0,phase:"",end:0,paused:0,t:setInterval(tick,100)};nextRep();
-  $("tStart").disabled=true;$("tPause").disabled=false;$("tStop").disabled=false;}
-function setPhase(ph,secs){T.phase=ph;T.start=performance.now();T.end=T.start+secs*1000;T.midDone=false;T.ticks=0;}
-const isNP=()=>cfg.np>0&&(T.rep-1)%5===0;
-function nextRep(){T.rep++;T.aborted=false;T.logged=false;
-  if(T.rep>cfg.reps){finish();return;}
+function readCfg(){cfg.reps=num("cReps",1,cfg.reps);cfg.prep=num("cPrep",0,cfg.prep);cfg.hold=num("cHold",1,cfg.hold);cfg.rutOn=!cfg.noRut&&$("cRutOn").checked;}
+function drawCycle(){if(!cfg)return;readCfg();const r=cfg.rutOn?RUTS:0;
+  $("cCycle").textContent=cfg.single?"El descanso entre disparos lo decides tú; la orden llega entre "+cfg.prep+" y "+(cfg.prep+5)+" s después de iniciar.":
+    "Desde que pulsas: 2 s + "+(r?"rutina "+r+" s + ":"")+"subida "+cfg.prep+" s + "+(cfg.dry?"parada ":"ventana ")+cfg.hold+" s = "+(2+r+cfg.prep+cfg.hold)+" s. Anotar y descansar no tienen límite.";}
+function setBtns(){const w=!T||T.phase==="wait";$("tStart").disabled=!cfg||!w;$("tPause").disabled=!T||!["pulse","rut","prep","hold"].includes(T.phase);
+  $("tStop").disabled=!T;$("tPause").textContent=T&&T.paused?"Seguir":"Pausa";}
+function drawIdle(){const d=$("dial");d.className="dial";d.style.transform="";$("dPh").textContent="Listo";$("dNum").textContent=cfg?$("cReps").value:"0";
+  $("dSub").textContent=cfg?(cfg.repsL||"disparos").toLowerCase():"—";
+  $("tHint").textContent=cfg&&!cfg.single?"Antes de empezar: posición y punto natural.":"";setBtns();drawCycle();}
+function startInterval(){if(!cfg)return;audio();
+  if(!T){readCfg();wake(true);T={t0:Date.now()-1,n:0,done:0,ab:0,phase:"",paused:0,t:setInterval(tick,100)};}
+  else if(T.phase!=="wait")return;
   T.forced=!!cfg.dice&&Math.random()<1/3;
   T.abortAt=(cfg.abortPct&&Math.random()*100<cfg.abortPct)?1.5+Math.random()*Math.max(.5,cfg.hold-3):0;
-  const rut=cfg.rut+(isNP()?cfg.np:0);
-  if(rut>0){S.prep();setPhase("rut",rut);}else toRaise();}
+  T.aborted=false;T.ri=-1;S.tick();setPhase("pulse",2);setBtns();tick();}
+function setPhase(ph,secs){T.phase=ph;T.start=performance.now();T.end=secs==null?Infinity:T.start+secs*1000;T.midDone=false;T.ticks=0;
+  const d=$("dial");if(ph!=="rut"){d.style.transform="";}setBtns();}
+function toRut(){if(cfg.rutOn){setPhase("rut",RUTS);}else toRaise();}
 function toRaise(){const prep=cfg.randPrep?cfg.prep+Math.random()*5:cfg.prep;
   if(T.forced)S.dice();else S.up();
   if(prep>0)setPhase("prep",prep);else{S.zone();setPhase("hold",cfg.hold);}}
-function toLog(){if(cfg.log>0)setPhase("log",cfg.log);else toRest();}
-function toRest(){if(cfg.rest>0&&T.rep<cfg.reps){S.rest();setPhase("rest",cfg.rest);}else nextRep();}
-function tick(){if(!T||T.paused)return;const now=performance.now(),left=(T.end-now)/1000,el=(now-T.start)/1000,d=$("dial");
-  if(T.phase==="hold"){
+function toLog(){T.n++;setPhase("log",null);syncRun();}
+function toWait(){T.wait0=performance.now();setPhase("wait",null);}
+const runEntries=()=>store.log.filter(e=>e.t>=T.t0);
+const complete=e=>e.c==="x"||e.noAn||e.an!=null;
+function syncRun(){if(!T||mode!=="i"||!cfg)return;const run=runEntries(),K=run.filter(complete).length,P=run.length-K;
+  T.done=run.filter(e=>complete(e)&&e.c!=="x").length;T.ab=run.filter(e=>complete(e)&&e.c==="x").length;
+  if(T.phase==="log"){if(P===0&&K>=T.n){if(T.done>=cfg.reps){finish();return;}toWait();}}
+  else if(T.phase==="wait"){if(K>T.n)T.n=K;if(P>0||K<T.n)setPhase("log",null);}
+  tick();}
+function tick(){if(!T||T.paused)return;const now=performance.now(),left=(T.end-now)/1000,el=(now-T.start)/1000,d=$("dial"),P=T.phase;
+  if(P==="hold"){
     if(cfg.mid&&!T.midDone&&el>=cfg.mid&&!T.forced){T.midDone=true;S.mid();}
     if(T.abortAt&&el>=T.abortAt){T.abortAt=0;S.abort();T.aborted=true;toLog();return;}}
-  if(T.phase==="rest"&&left<=3&&T.ticks<3&&Math.ceil(left)===3-T.ticks){T.ticks++;S.tick();}
+  if(P==="rut"){let acc=0,i=0;for(;i<RUT.length;i++){if(el<acc+RUT[i][1])break;acc+=RUT[i][1];}
+    if(i<RUT.length&&i!==T.ri){T.ri=i;const k=RUT[i][0];if(k==="in")S.bin();else if(k==="out")S.bout();else if(k==="hb")S.bhold();
+      d.style.transitionDuration=RUT[i][1]+"s";d.style.transform=k==="in"?"scale(1.06)":k==="out"?"scale(.9)":d.style.transform;}
+    if(i<RUT.length&&RUT[i][0]==="lift"){const l=acc+RUT[i][1]-el;if(T.ticks<3&&Math.ceil(l)===3-T.ticks){T.ticks++;S.tick();}}
+    T.rstep=i<RUT.length?RUT[i]:null;T.rleft=i<RUT.length?acc+RUT[i][1]-el:0;}
   if(left<=0){
-    if(T.phase==="rut")toRaise();
-    else if(T.phase==="prep"){S.zone();setPhase("hold",cfg.hold);}
-    else if(T.phase==="hold"){S.down();toLog();}
-    else if(T.phase==="log")toRest();
-    else nextRep();
+    if(P==="pulse")toRut();
+    else if(P==="rut")toRaise();
+    else if(P==="prep"){S.zone();setPhase("hold",cfg.hold);}
+    else if(P==="hold"){S.down();toLog();}
     if(!T)return;}
-  const L=Math.max(0,(T.end-performance.now())/1000),P=T.phase;
-  d.className="dial "+(P==="rut"?"rest":P==="log"?"prep":(P==="log"||P==="rest")&&T.aborted?"abort":T.forced&&P!=="rest"?"abort":P);
-  let lab=cfg.ph[{rut:0,prep:1,hold:2,log:3,rest:4}[P]];
-  if(P==="rut"&&isNP()&&el<cfg.np)lab="Posición y punto natural";
-  if(P==="prep"&&T.forced)lab="Aborto";if(P==="hold"&&T.forced)lab="No dispares";
-  if(P==="log")lab=T.aborted?"Abortado · anota":T.logged?"Anotado":"Anota";
-  $("dPh").textContent=lab;$("dNum").textContent=Math.ceil(L);
-  $("dSub").textContent="Repetición "+Math.min(T.rep,cfg.reps)+" de "+cfg.reps;}
-function finish(){S.end();clearInterval(T.t);T=null;wake(false);$("dial").className="dial";$("dPh").textContent="Hecho";$("dNum").textContent="✓";$("dSub").textContent=cfg.reps+" repeticiones";
-  $("tStart").disabled=false;$("tPause").disabled=true;$("tStop").disabled=true;}
-function pauseInterval(){if(!T)return;if(T.paused){const dt=performance.now()-T.paused;T.end+=dt;T.start+=dt;T.paused=0;$("tPause").textContent="Pausa";}
-  else{T.paused=performance.now();$("tPause").textContent="Seguir";}}
+  const Q=T.phase,L=Math.max(0,(T.end-performance.now())/1000),unit=cfg.dry?"Levantada":"Disparo",nx=T.done+1;
+  const abTxt=T.ab?" · "+T.ab+(T.ab===1?" aborto":" abortos")+" (no cuentan)":"";
+  d.className="dial "+({pulse:"rest",rut:"rest",prep:T.forced?"abort":"prep",hold:T.forced?"abort":"hold",log:T.aborted?"abort":"prep",wait:""}[Q]||"");
+  let ph="",nm="",sub=unit+" "+Math.min(nx,cfg.reps)+" de "+cfg.reps+abTxt,hint="";
+  if(Q==="pulse"){ph="Coge la pistola";nm=Math.ceil(L);}
+  else if(Q==="rut"&&T.rstep){ph=T.rstep[2];nm=Math.ceil(T.rleft);hint=T.rstep[0]==="lift"?T.rstep[3]:"Respiración "+T.rstep[3];}
+  else if(Q==="prep"){ph=T.forced?"Aborto":cfg.ph[0];nm=Math.ceil(L);}
+  else if(Q==="hold"){ph=T.forced?"No dispares":cfg.ph[1];nm=Math.ceil(L);}
+  else if(Q==="log"){const run=runEntries(),last=run[run.length-1],pend=last&&!complete(last);
+    ph=pend?"Marca el anuncio":"Anota";nm="✎";
+    hint=pend?"Color: "+CN[last.c]+". Falta el anuncio: acertado o fallado.":T.aborted||T.forced?"Marca Aborto.":"Marca el color"+(cfg.noAn?".":" y el anuncio.");}
+  else if(Q==="wait"){ph="Descanso";nm=mmss((now-T.wait0)/1000);sub="Siguiente: "+unit.toLowerCase()+" "+nx+" de "+cfg.reps+abTxt;
+    hint=!cfg.single&&T.done>0&&T.done%5===0?"Toca posición y punto natural. Luego, Iniciar rutina.":"Cuando estés listo, Iniciar rutina.";}
+  $("dPh").textContent=ph;$("dNum").textContent=nm;$("dSub").textContent=sub;$("tHint").textContent=hint;}
+function finish(){S.end();clearInterval(T.t);const done=T.done,ab=T.ab;T=null;wake(false);const d=$("dial");d.className="dial";d.style.transform="";
+  $("dPh").textContent="Hecho";$("dNum").textContent="✓";$("dSub").textContent=done+" "+(cfg.dry?"levantadas":"disparos")+(ab?" · "+ab+(ab===1?" aborto":" abortos"):"");
+  $("tHint").textContent="Pasa los datos en la pestaña Sesión.";setBtns();}
+function stopInterval(){if(!T)return;const done=T.done,ab=T.ab;clearInterval(T.t);T=null;wake(false);drawIdle();
+  if(done||ab){$("dPh").textContent="Terminado";$("dNum").textContent=done;$("dSub").textContent=(cfg.dry?"levantadas":"disparos")+(ab?" · "+ab+(ab===1?" aborto":" abortos"):"");}}
+function pauseInterval(){if(!T||!["pulse","rut","prep","hold"].includes(T.phase))return;
+  if(T.paused){const dt=performance.now()-T.paused;T.end+=dt;T.start+=dt;T.paused=0;}else{T.paused=performance.now();$("dPh").textContent="En pausa";}setBtns();}
 
 /* ---------------- sequence timer ---------------- */
 let SQ=null,sqDef=null;
@@ -797,9 +831,9 @@ const G=[
   ["Línea","Recorre despacio una línea vertical y otra horizontal de 30 cm sin perder la alineación.","5 por línea"],
   ["Equilibrio","Parada con pies juntos o sobre base inestable; después vuelve a tu posición normal.","6–8 levantadas","hold",{reps:8,hold:12,name:"Equilibrio"}]]],
  ["Intuición y suelta","",[
-  ["Suelta en pared blanca","En seco y sin diana: primera fase al bajar y presión sin pausas hasta que rompa. Las miras no se mueven al romper.","30 sueltas","win",{reps:30,name:"Suelta en pared blanca"}],
+  ["Suelta en pared blanca","En seco y sin diana: primera fase al bajar y presión sin pausas hasta que rompa. Las miras no se mueven al romper.","30 sueltas","win",{reps:30,name:"Suelta en pared blanca",dry:1,noAn:1,repsL:"Sueltas"}],
   ["Disparador puro","Brazo apoyado en la mesa; sueltas en seco atendiendo solo al dedo.","20–30 sueltas"],
-  ["Blanco vuelto","Tiro real contra el reverso de la diana. Se valora el tamaño del grupo.","20–30 disparos","win",{reps:20,name:"Blanco vuelto"}],
+  ["Blanco vuelto","Tiro real contra el reverso de la diana. Se valora el tamaño del grupo.","20–30 disparos","win",{reps:20,name:"Blanco vuelto",noAn:1}],
   ["Ojos cerrados","Apunta, cierra los ojos y suelta. Siente solo el recorrido del disparador.","10 disparos","win",{reps:10,name:"Ojos cerrados"}],
   ["Anuncio","Antes de mirar el impacto, di valor y hora («9 a las 4») y márcalo en Acertado o Fallado.","Todos los disparos"],
   ["3 + 1","Tres sueltas en seco y un disparo real con la misma sensación.","6–10 ciclos"],
@@ -867,6 +901,7 @@ function prefill(force){const d=store.draft;
     if(!$("fDur").value)$("fDur").value=60;saveDraft();}}
 function saveDraft(){FIELDS.forEach(f=>{store.draft[f]=$(f).value;});save();}
 function syncForm(c){c=c||counts();Object.keys(PADF).forEach(f=>{if(!store.draft["t_"+f])$(f).value=c[PADF[f]]||"";});
+  if(!store.draft.t_fLev&&c.dry)$("fLev").value=c.dry;
   if(!store.draft.t_fAnn)$("fAnn").value=(c.ok+c.ko)||"";
   serTot();}
 const nv=id=>{const v=$(id).value;if(v===""||v==null)return null;const n=parseFloat(String(v).replace(",","."));return isNaN(n)?null:n;};
@@ -1033,7 +1068,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
     case"wkNext":selW++;selD=0;renderHoy();break;
     case"toSession":if(!store.draft.fFecha)prefill(true);go("sesion");break;
     case"tStart":startInterval();break;case"tPause":pauseInterval();break;
-    case"tStop":stopAll();drawIdle();break;
+    case"tStop":stopInterval();break;
     case"sStart":startSeq();break;case"sPause":pauseSeq();break;case"sSkip":if(SQ&&!SQ.paused)sStep(SQ.i+1);break;
     case"sStop":stopAll();drawSeqIdle();break;
     case"mStart":startMatch();break;case"mStop":stopAll();drawMatchIdle();break;
@@ -1048,10 +1083,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 document.addEventListener("change",e=>{const t=e.target,k=t.dataset&&t.dataset.k;
   if(k){if(t.checked)store.done[k]=1;else delete store.done[k];save();renderHoy();return;}
   if(t.id==="xlsOpen"){importExcel(t.files&&t.files[0]);return;}
-  if(/^c(Reps|Rut|Prep|Hold|Log|Rest)$/.test(t.id)&&!T)drawIdle();
+  if(/^c(Reps|Prep|Hold|RutOn)$/.test(t.id)&&!T)drawIdle();
   if(FIELDS.includes(t.id))saveDraft();});
 document.addEventListener("input",e=>{const id=e.target.id;if(!FIELDS.includes(id))return;
-  if(PADF[id]||id==="fAnn")store.draft["t_"+id]=1;if(/^fS\d$/.test(id))serTot();saveDraft();});
+  if(PADF[id]||id==="fAnn"||id==="fLev")store.draft["t_"+id]=1;if(/^fS\d$/.test(id))serTot();saveDraft();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(T||M||B||SQ))wake(true);});
 
 presetButtons("pTiro",[["hold",{}],["win",{}],["signal",{}],["dice",{}],["single",{}]]);
